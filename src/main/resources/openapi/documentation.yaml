@@ -1,0 +1,149 @@
+openapi: 3.1.0
+info:
+  title: Instruments Service API
+  description: Instruments endpoints for the investment app
+  version: 1.0.0
+servers:
+  - url: http://localhost:8080
+paths:
+  /instruments:
+    get:
+      summary: List instruments
+      parameters:
+        - in: query
+          name: query
+          schema:
+            type: string
+          description: Substring search by ticker or name
+        - in: query
+          name: type
+          schema:
+            type: string
+            enum: [stock, bond]
+        - in: query
+          name: sort
+          schema:
+            type: string
+            enum: [change, volume, popular, name, ticker]
+        - in: query
+          name: order
+          schema:
+            type: string
+            enum: [asc, desc]
+            default: asc
+        - in: query
+          name: limit
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+        - in: query
+          name: offset
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
+      responses:
+        "200":
+          description: Instruments list
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InstrumentListResponse"
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /instruments/{id}:
+    get:
+      summary: Get instrument by id
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Instrument details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Instrument"
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Instrument not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+components:
+  schemas:
+    InstrumentType:
+      type: string
+      enum: [stock, bond]
+    Instrument:
+      type: object
+      properties:
+        id:
+          type: string
+        ticker:
+          type: string
+        name:
+          type: string
+        type:
+          $ref: "#/components/schemas/InstrumentType"
+        currency:
+          type: string
+        lotSize:
+          type: integer
+        lastPrice:
+          type: number
+          format: double
+          nullable: true
+        dayChangePercent:
+          type: number
+          format: double
+          nullable: true
+        volume:
+          type: integer
+          format: int64
+          nullable: true
+        popularityScore:
+          type: integer
+          nullable: true
+      required: [id, ticker, name, type, currency, lotSize]
+    InstrumentListResponse:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Instrument"
+        total:
+          type: integer
+        limit:
+          type: integer
+        offset:
+          type: integer
+      required: [items, total, limit, offset]
+    ErrorResponse:
+      type: object
+      properties:
+        code:
+          type: string
+        message:
+          type: string
+        details:
+          type: object
+          additionalProperties:
+            type: string
+      required: [code, message]
